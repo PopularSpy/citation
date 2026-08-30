@@ -1,0 +1,162 @@
+[
+  {
+    "tag": "Modigliani1958",
+    "title": "The cost of capital, corporation finance and the theory of investment",
+    "author": "Modigliani, F., & Miller, M. H.",
+    "year": "1958",
+    "type": "JournalArticle",
+    "replace_text": "(Modigliani & Miller, 1958)"
+  },
+  {
+    "tag": "Nguyen2020",
+    "title": "Capital structure and firm performance of non-financial listed companies: Cross-sector empirical evidences from Vietnam",
+    "author": "Nguyen, T. H., & Nguyen, H. A.",
+    "year": "2020",
+    "type": "JournalArticle",
+    "replace_text": "(Nguyen & Nguyen, 2020)"
+  },
+  {
+    "tag": "Musa2021",
+    "title": "Capital structure and firm performance in Africa",
+    "author": "Musa, H., Matemilola, B. T., & Bany-Ariffin, A. N.",
+    "year": "2021",
+    "type": "JournalArticle",
+    "replace_text": "(Musa et al., 2021)"
+  },
+  {
+    "tag": "Omole2024",
+    "title": "Capital structure, board characteristics and firm performance",
+    "author": "Omole, B., & Adewumi, A.",
+    "year": "2024",
+    "type": "JournalArticle",
+    "replace_text": "(Omole & Adewumi, 2024)"
+  },
+  {
+    "tag": "Nam2024",
+    "title": "Liquidity, capital structure and firm performance",
+    "author": "Nam, N. T. H., & Tuyen, N. T.",
+    "year": "2024",
+    "type": "JournalArticle",
+    "replace_text": "(Nam & Tuyen, 2024)"
+  },
+  {
+    "tag": "Nam2024b",
+    "title": "Liquidity, capital structure and firm performance (Duplicate)",
+    "author": "Nam, N. T. H., & Tuyen, N. T.",
+    "year": "2024",
+    "type": "JournalArticle",
+    "replace_text": "(Nam & Tuyen, 2024b)"
+  },
+  {
+    "tag": "Ghosh2024",
+    "title": "Unveiling the relationship between capital structure and firm performance",
+    "author": "Ghosh, S., & Sinha, A.",
+    "year": "2024",
+    "type": "JournalArticle",
+    "replace_text": "(Ghosh & Sinha, 2024)"
+  },
+  {
+    "tag": "Said2025",
+    "title": "The impact of capital structure on firm performance: Empirical evidence from Egypt",
+    "author": "Said, S.",
+    "year": "2025",
+    "type": "JournalArticle",
+    "replace_text": "(Said, 2025)"
+  },
+  {
+    "tag": "Lestari2025",
+    "title": "Capital structure and firm performance in Southeast Asia",
+    "author": "Lestari, A., Ichsanti, & Ningsih, S.",
+    "year": "2025",
+    "type": "JournalArticle",
+    "replace_text": "(Lestari et al., 2025)"
+  },
+  {
+    "tag": "Jaiswal2025",
+    "title": "Capital structure and firm performance: Evidence from UK FTSE All-Share",
+    "author": "Jaiswal, S., & Elmarzouky, M.",
+    "year": "2025",
+    "type": "JournalArticle",
+    "replace_text": "(Jaiswal & Elmarzouky, 2025)"
+  },
+  {
+    "tag": "Arhinful2025",
+    "title": "Determining an optimal capital structure and its impact on financial performance",
+    "author": "Arhinful, K. D., et al.",
+    "year": "2025",
+    "type": "JournalArticle",
+    "replace_text": "(Arhinful et al., 2025)"
+  },
+  {
+    "tag": "Ekanayake2025",
+    "title": "Structuring success: The impact of capital structure on financial performance of listed manufacturing firms in South Asia",
+    "author": "Ekanayake, N. P. K., Silva, N. K. L., & Tholangamuwa, T. G. A. S.",
+    "year": "2025",
+    "type": "JournalArticle",
+    "replace_text": "(Ekanayake et al., 2025)"
+  },
+  {
+    "tag": "Modigliani1963",
+    "title": "Corporate income taxes and the cost of capital: A correction",
+    "author": "Modigliani, F., & Miller, M. H.",
+    "year": "1963",
+    "type": "JournalArticle",
+    "replace_text": "(Modigliani & Miller, 1963)"
+  },
+  {
+    "tag": "Myers1984",
+    "title": "The capital structure puzzle",
+    "author": "Myers, S. C.",
+    "year": "1984",
+    "type": "JournalArticle",
+    "replace_text": "(Myers, 1984)"
+  },
+  {
+    "tag": "Myers1984b",
+    "title": "Corporate financing and investment decisions when firms have information that investors do not have",
+    "author": "Myers, S. C., & Majluf, N. S.",
+    "year": "1984",
+    "type": "JournalArticle",
+    "replace_text": "(Myers & Majluf, 1984)"
+  },
+  {
+    "tag": "Jensen1976",
+    "title": "Theory of the firm: Managerial behavior, agency costs and ownership structure",
+    "author": "Jensen, M. C., & Meckling, W. H.",
+    "year": "1976",
+    "type": "JournalArticle",
+    "replace_text": "(Jensen & Meckling, 1976)"
+  },
+  {
+    "tag": "Jensen1986",
+    "title": "Agency costs of free cash flow, corporate finance, and takeovers",
+    "author": "Jensen, M. C.",
+    "year": "1986",
+    "type": "JournalArticle",
+    "replace_text": "(Jensen, 1986)"
+  },
+  {
+    "tag": "Fama2002",
+    "title": "Testing trade-off and pecking order predictions about dividends and debt",
+    "author": "Fama, E. F., & French, K. R.",
+    "year": "2002",
+    "type": "JournalArticle",
+    "replace_text": "(Fama & French, 2002)"
+  },
+  {
+    "tag": "Bevan2002",
+    "title": "Capital structure and its determinants in the United Kingdom: A decompositional analysis",
+    "author": "Bevan, A. A., & Danbolt, J.",
+    "year": "2002",
+    "type": "JournalArticle",
+    "replace_text": "(Bevan & Danbolt, 2002)"
+  },
+  {
+    "tag": "Dao2020",
+    "title": "A meta-analysis: Capital structure and firm performance",
+    "author": "Dao, B. T. T., & Ta, T. D. N.",
+    "year": "2020",
+    "type": "JournalArticle",
+    "replace_text": "(Dao & Ta, 2020)"
+  }
+]

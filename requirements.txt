@@ -1,0 +1,4 @@
+pywin32
+click==8.1.7
+ollama
+customtkinter
