@@ -13,7 +13,7 @@ ctk.set_default_color_theme("blue")
 
 # PERMANENT API KEY SETTING
 # Replace the empty string below with your actual Gemini API Key to permanently save it in the app.
-DEFAULT_API_KEY = ""
+DEFAULT_API_KEY = "AQ.Ab8RN6LRXM9YcD7hzUjrj4_xGid0SmchrurLBBKVWbkXFymD4Q"
 
 class CitationApp(ctk.CTk):
     def __init__(self):
