@@ -28,43 +28,68 @@ class WordCitationManager:
             logging.error(f"Failed to connect to Microsoft Word: {e}")
             raise
 
-    def add_source(self, tag: str, title: str, author_str: str, year: str, source_type: str = "Book"):
+    def add_source(self, tag: str, title: str, author_str: str, year: str, source_type: str = "Book", url: str = ""):
         """
         Adds a source to the Word Bibliography XML.
+        Returns the sanitized tag used for the source.
         """
-        # Basic parsing of author string (e.g., "First Last")
-        author_parts = author_str.split(" ")
+        import re
+        
+        # Word is EXTREMELY strict about tags. Remove all non-alphanumeric chars.
+        safe_tag = re.sub(r'[^a-zA-Z0-9]', '', str(tag))
+        if not safe_tag:
+            safe_tag = "UnknownTag"
+
+        # Basic parsing of author string
+        author_parts = str(author_str).strip().split(" ")
         first_name = " ".join(author_parts[:-1]) if len(author_parts) > 1 else ""
         last_name = author_parts[-1] if len(author_parts) > 0 else "Unknown"
 
-        # Construct the Bibliography XML
-        # Using Microsoft's Bibliography Schema
-        xml_source = f"""<b:Source xmlns:b="http://schemas.openxmlformats.org/officeDocument/2006/bibliography">
-            <b:Tag>{escape(tag)}</b:Tag>
-            <b:SourceType>{escape(source_type)}</b:SourceType>
-            <b:Author>
+        # Safe escaping
+        def safe_esc(val):
+            if val is None: return ""
+            return escape(str(val).strip(), {'"': "&quot;", "'": "&apos;"})
+
+        # Build XML dynamically to avoid empty nodes which fail schema validation
+        author_xml = f"""<b:Author>
                 <b:Author>
                     <b:NameList>
                         <b:Person>
-                            <b:Last>{escape(last_name)}</b:Last>
-                            <b:First>{escape(first_name)}</b:First>
+                            <b:Last>{safe_esc(last_name)}</b:Last>"""
+        if first_name:
+            author_xml += f"""
+                            <b:First>{safe_esc(first_name)}</b:First>"""
+        author_xml += """
                         </b:Person>
                     </b:NameList>
                 </b:Author>
-            </b:Author>
-            <b:Title>{escape(title)}</b:Title>
-            <b:Year>{escape(str(year))}</b:Year>
+            </b:Author>"""
+
+        year_xml = f"<b:Year>{safe_esc(year)}</b:Year>" if str(year).strip() else ""
+        title_xml = f"<b:Title>{safe_esc(title)}</b:Title>" if title else "<b:Title>Unknown</b:Title>"
+        url_xml = f"<b:URL>{safe_esc(url)}</b:URL>" if url and str(url).strip() else ""
+
+        xml_source = f"""<b:Source xmlns:b="http://schemas.openxmlformats.org/officeDocument/2006/bibliography">
+            <b:Tag>{safe_tag}</b:Tag>
+            <b:SourceType>{safe_esc(source_type)}</b:SourceType>
+            {author_xml}
+            {title_xml}
+            {year_xml}
+            {url_xml}
         </b:Source>"""
 
         try:
-            # This adds the source to the Application's Master List AND the Document's List
-            self.word_app.Bibliography.Sources.Add(xml_source)
-            logging.info(f"Successfully added source with tag: {tag}")
+            # Check if tag already exists in the DOCUMENT to prevent Word COM Error 0x800A1837
+            for i in range(1, self.active_doc.Bibliography.Sources.Count + 1):
+                if self.active_doc.Bibliography.Sources(i).Tag == safe_tag:
+                    logging.info(f"Source with tag {safe_tag} already exists in document. Skipping add.")
+                    return safe_tag
             
-            # Save changes if necessary (optional, usually added to master list automatically)
-            # self.active_doc.Save()
+            self.active_doc.Bibliography.Sources.Add(xml_source)
+            logging.info(f"Successfully added source with tag: {safe_tag} to document")
+            return safe_tag
         except Exception as e:
-            logging.error(f"Failed to add source: {e}")
+            logging.error(f"Failed to add source (Tag: {safe_tag}): {e}")
             raise
 
     def insert_citation(self, tag: str):

@@ -13,21 +13,24 @@ class CitationAIParser:
         Sends unstructured text to Gemini and strictly requests JSON output.
         """
         system_prompt = '''
-You are a highly constrained citation parsing engine. Your ONLY job is to take the unstructured reference text provided by the user and convert it into a strict JSON array.
+You are a highly constrained citation parsing engine. Your ONLY job is to take the unstructured text provided by the user and extract ONLY the full bibliography/reference entries into a strict JSON array.
 You MUST output valid JSON and absolutely nothing else. Do not chat, do not explain, do not output markdown code blocks. Just output raw JSON.
 
 CRITICAL INSTRUCTIONS:
 1. ARRAY OUTPUT: The output MUST be a JSON array (starting with `[` and ending with `]`), even if there is only one citation.
-2. IGNORE GARBAGE: If there is text that is clearly not a citation (e.g. invalid references, random sentences), IGNORE IT entirely. Do not include it as a citation object.
-3. PARSE ALL: You MUST parse EVERY SINGLE VALID citation provided in the input text. If the user provides 100 references, your JSON array MUST contain 100 objects. Do not summarize, do not skip valid ones, and do not truncate the list.
+2. DO NOT HALLUCINATE: If the user pastes an entire document, ONLY extract the actual references from the "References" or "Bibliography" section. DO NOT create citations for random numbers (e.g., "[1]") or in-text citations (e.g., "(Smith, 2019)") found in the body text. You must only parse FULL, detailed bibliographic entries that contain an author, title, and year.
+3. IGNORE GARBAGE: Ignore all normal paragraphs, invalid references, and random text. Do not include them.
+4. NO DUPLICATES: You MUST deduplicate references. If the same reference appears multiple times (even in slightly different formats), you must ONLY output ONE canonical JSON object for it.
+5. PARSE ALL VALID REFERENCES: You MUST parse EVERY SINGLE UNIQUE valid full citation provided in the input text. Do not summarize, do not skip valid ones, and do not truncate the list.
 
 The output MUST be a JSON array where each object has the following keys:
-- "tag": A unique identifier (e.g., "Doe2024"). Create a sensible one if not obvious.
+- "tag": A unique alphanumeric identifier (e.g., "Doe2024"). Do not use spaces or special characters.
 - "title": The title of the work.
 - "author": The author(s) name(s).
 - "year": The publication year as a string.
 - "type": The type of source (usually "Book", "JournalArticle", or "Website").
-- "replace_text": The exact text snippet that would appear in the document body that this citation should replace. CRITICAL: Look at how the reference is listed in the input! If the input reference starts with a number like "[1]" or "1.", the replace_text MUST be "[1]". If the reference is not numbered, infer the in-text citation format based on the authors and year (e.g., "(Doe, 2024)"). Do not hallucinate; try to match the exact citation marker that would be used in the text.
+- "replace_text": The exact text snippet that would appear in the document body that this citation should replace (e.g., "[1]" or "(Doe, 2024)").
+- "url": If a URL, DOI link, or hyperlink is present in the reference text, extract it here. Otherwise, leave it as an empty string "".
 
 Example Output:
 [
@@ -37,7 +40,8 @@ Example Output:
     "author": "Alan Turing",
     "year": "1950",
     "type": "JournalArticle",
-    "replace_text": "[1]"
+    "replace_text": "[1]",
+    "url": "https://doi.org/10.1093/mind/LIX.236.433"
   }
 ]
 '''

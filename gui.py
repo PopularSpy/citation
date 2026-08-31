@@ -11,6 +11,10 @@ from core.ai_parser import CitationAIParser
 ctk.set_appearance_mode("Dark")
 ctk.set_default_color_theme("blue")
 
+# PERMANENT API KEY SETTING
+# Replace the empty string below with your actual Gemini API Key to permanently save it in the app.
+DEFAULT_API_KEY = ""
+
 class CitationApp(ctk.CTk):
     def __init__(self):
         super().__init__()
@@ -42,6 +46,7 @@ class CitationApp(ctk.CTk):
         
         ctk.CTkLabel(api_frame, text="Gemini API Key:").pack(side="left", padx=5)
         self.api_key_entry = ctk.CTkEntry(api_frame, show="*", width=300, placeholder_text="Paste your GEMINI_API_KEY here")
+        self.api_key_entry.insert(0, DEFAULT_API_KEY)
         self.api_key_entry.pack(side="left", padx=5, fill="x", expand=True)
         
         # Model Selection
@@ -138,15 +143,22 @@ class CitationApp(ctk.CTk):
                 
         ctk.CTkButton(tab, text="Select Word Document", command=select_doc).pack(pady=10)
         
-        self.process_btn = ctk.CTkButton(tab, text="Inject into Word", fg_color="green", hover_color="darkgreen", command=self.run_bulk_process)
-        self.process_btn.pack(pady=30)
+        button_frame = ctk.CTkFrame(tab, fg_color="transparent")
+        button_frame.pack(pady=30)
         
-    def run_bulk_process(self):
+        self.manual_btn = ctk.CTkButton(button_frame, text="Add Sources Only (Manual)", fg_color="blue", hover_color="darkblue", command=lambda: self.run_bulk_process(auto_replace=False))
+        self.manual_btn.pack(side="left", padx=10)
+        
+        self.auto_btn = ctk.CTkButton(button_frame, text="Add Sources & Auto-Replace", fg_color="green", hover_color="darkgreen", command=lambda: self.run_bulk_process(auto_replace=True))
+        self.auto_btn.pack(side="left", padx=10)
+        
+    def run_bulk_process(self, auto_replace=True):
         if not self.selected_json_path:
             messagebox.showwarning("Warning", "Please select a JSON file first.")
             return
             
-        self.process_btn.configure(state="disabled", text="Processing...")
+        self.manual_btn.configure(state="disabled")
+        self.auto_btn.configure(state="disabled", text="Processing...")
         
         def process_thread():
             pythoncom.CoInitialize() # Required for COM multithreading
@@ -154,14 +166,11 @@ class CitationApp(ctk.CTk):
                 with open(self.selected_json_path, 'r', encoding='utf-8') as f:
                     raw_data = json.load(f)
                     
-                # Robustly handle if the AI wrapped the array in a dictionary (e.g., {"citations": [...]})
-                # OR if it just output a single dictionary citation object
+                # Robustly handle if the AI wrapped the array in a dictionary
                 if isinstance(raw_data, dict):
                     if 'tag' in raw_data and 'title' in raw_data:
-                        # It's a single citation object, wrap it in a list
                         citations = [raw_data]
                     else:
-                        # Search for the first list in the dictionary values
                         for val in raw_data.values():
                             if isinstance(val, list):
                                 citations = val
@@ -181,24 +190,30 @@ class CitationApp(ctk.CTk):
                     tag = cit.get('tag')
                     if not tag: continue
                     
-                    word_manager.add_source(
+                    safe_tag = word_manager.add_source(
                         tag=tag,
                         title=cit.get('title', 'Unknown'),
                         author_str=cit.get('author', 'Unknown'),
                         year=cit.get('year', ''),
-                        source_type=cit.get('type', 'Book')
+                        source_type=cit.get('type', 'Book'),
+                        url=cit.get('url', '')
                     )
                     added += 1
                     
-                    replace_text = cit.get('replace_text')
-                    if replace_text:
-                        replaced += word_manager.replace_text_with_citation(replace_text, tag)
+                    if auto_replace:
+                        replace_text = cit.get('replace_text')
+                        if replace_text:
+                            replaced += word_manager.replace_text_with_citation(replace_text, safe_tag)
                 
-                self.after(0, lambda: messagebox.showinfo("Success", f"Added {added} sources and replaced {replaced} in-text citations in Word!"))
+                if auto_replace:
+                    self.after(0, lambda: messagebox.showinfo("Success", f"Added {added} sources and auto-replaced {replaced} in-text citations!"))
+                else:
+                    self.after(0, lambda: messagebox.showinfo("Success", f"Added {added} sources to the Word Bibliography Manager. You can now insert them manually!"))
             except Exception as e:
                 self.after(0, lambda e=e: messagebox.showerror("Error", f"Processing failed: {str(e)}"))
             finally:
-                self.after(0, lambda: self.process_btn.configure(state="normal", text="Inject into Word"))
+                self.after(0, lambda: self.manual_btn.configure(state="normal"))
+                self.after(0, lambda: self.auto_btn.configure(state="normal", text="Add Sources & Auto-Replace"))
                 pythoncom.CoUninitialize()
                 
         threading.Thread(target=process_thread, daemon=True).start()
@@ -206,13 +221,28 @@ class CitationApp(ctk.CTk):
     def setup_single_source_tab(self):
         tab = self.tabview.tab("Single Source")
         
+        # Word Doc selection
+        ctk.CTkLabel(tab, text="1. Select the target Word Document (Optional):", font=("Arial", 14)).grid(row=0, column=0, columnspan=2, pady=(10, 0))
+        self.single_doc_label = ctk.CTkLabel(tab, text="No Word file selected (will use Active Document).", text_color="gray")
+        self.single_doc_label.grid(row=1, column=0, columnspan=2, pady=5)
+        
+        self.selected_single_doc_path = None
+        def select_single_doc():
+            filepath = filedialog.askopenfilename(filetypes=[("Word Documents", "*.docx;*.doc")])
+            if filepath:
+                self.selected_single_doc_path = filepath
+                self.single_doc_label.configure(text=filepath, text_color="white")
+                
+        ctk.CTkButton(tab, text="Select Word Document", command=select_single_doc).grid(row=2, column=0, columnspan=2, pady=10)
+
         entries = {}
-        fields = [("Tag (e.g., Doe24)", "tag"), ("Author", "author"), ("Title", "title"), ("Year", "year")]
+        fields = [("Tag (e.g., Doe24)", "tag"), ("Author", "author"), ("Title", "title"), ("Year", "year"), ("URL (Optional)", "url")]
         
         for i, (label, key) in enumerate(fields):
-            ctk.CTkLabel(tab, text=label).grid(row=i, column=0, padx=20, pady=10, sticky="e")
+            row_idx = i + 3
+            ctk.CTkLabel(tab, text=label).grid(row=row_idx, column=0, padx=20, pady=10, sticky="e")
             entry = ctk.CTkEntry(tab, width=300)
-            entry.grid(row=i, column=1, padx=20, pady=10)
+            entry.grid(row=row_idx, column=1, padx=20, pady=10)
             entries[key] = entry
             
         def submit():
@@ -223,15 +253,16 @@ class CitationApp(ctk.CTk):
                     return
                     
                 pythoncom.CoInitialize()
-                word_manager = WordCitationManager()
-                word_manager.add_source(
+                word_manager = WordCitationManager(doc_path=self.selected_single_doc_path)
+                safe_tag = word_manager.add_source(
                     tag=tag,
                     title=entries['title'].get(),
                     author_str=entries['author'].get(),
-                    year=entries['year'].get()
+                    year=entries['year'].get(),
+                    url=entries['url'].get()
                 )
-                word_manager.insert_citation(tag)
-                messagebox.showinfo("Success", f"Inserted citation for {tag} at cursor position!")
+                word_manager.insert_citation(safe_tag)
+                messagebox.showinfo("Success", f"Inserted citation for {safe_tag} at cursor position!")
                 
                 # Clear fields
                 for e in entries.values(): e.delete(0, 'end')
@@ -239,7 +270,7 @@ class CitationApp(ctk.CTk):
             except Exception as e:
                 messagebox.showerror("Error", str(e))
                 
-        ctk.CTkButton(tab, text="Add & Insert at Cursor", command=submit).grid(row=4, column=0, columnspan=2, pady=30)
+        ctk.CTkButton(tab, text="Add & Insert at Cursor", command=submit).grid(row=8, column=0, columnspan=2, pady=30)
 
 
 if __name__ == "__main__":
