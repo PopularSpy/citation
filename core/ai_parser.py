@@ -1,39 +1,33 @@
-import ollama
 import json
 import logging
+from google import genai
+from google.genai import types
 
 class CitationAIParser:
     def __init__(self):
-        """Initializes the AI parser which uses the local Ollama instance."""
+        """Initializes the AI parser which uses the Gemini API."""
         pass
 
-    def get_available_models(self):
-        """Returns a list of models currently available in the local Ollama instance."""
-        try:
-            response = ollama.list()
-            # ollama.list() returns a Pydantic object with a .models attribute
-            return [m.model for m in response.models]
-        except Exception as e:
-            logging.error(f"Failed to connect to Ollama. Ensure it is running: {e}")
-            return []
-
-    def parse_references(self, unstructured_text: str, model_name: str):
+    def parse_references(self, unstructured_text: str, model_name: str, api_key: str):
         """
-        Sends unstructured text to Ollama and strictly requests JSON output.
+        Sends unstructured text to Gemini and strictly requests JSON output.
         """
         system_prompt = '''
 You are a highly constrained citation parsing engine. Your ONLY job is to take the unstructured reference text provided by the user and convert it into a strict JSON array.
 You MUST output valid JSON and absolutely nothing else. Do not chat, do not explain, do not output markdown code blocks. Just output raw JSON.
 
-CRITICAL INSTRUCTION: You MUST parse EVERY SINGLE citation provided in the input text. If the user provides 100 references, your JSON array MUST contain 100 objects. Do not summarize, do not skip, and do not truncate the list.
+CRITICAL INSTRUCTIONS:
+1. ARRAY OUTPUT: The output MUST be a JSON array (starting with `[` and ending with `]`), even if there is only one citation.
+2. IGNORE GARBAGE: If there is text that is clearly not a citation (e.g. invalid references, random sentences), IGNORE IT entirely. Do not include it as a citation object.
+3. PARSE ALL: You MUST parse EVERY SINGLE VALID citation provided in the input text. If the user provides 100 references, your JSON array MUST contain 100 objects. Do not summarize, do not skip valid ones, and do not truncate the list.
 
-The output MUST be a JSON array (starting with `[` and ending with `]`), where each object has the following keys:
+The output MUST be a JSON array where each object has the following keys:
 - "tag": A unique identifier (e.g., "Doe2024"). Create a sensible one if not obvious.
 - "title": The title of the work.
 - "author": The author(s) name(s).
 - "year": The publication year as a string.
 - "type": The type of source (usually "Book", "JournalArticle", or "Website").
-- "replace_text": The exact text snippet that would appear in the document body that this citation should replace (e.g., "(Doe, 2024)" or "[1]"). Infer this based on standard academic formats.
+- "replace_text": The exact text snippet that would appear in the document body that this citation should replace. CRITICAL: Look at how the reference is listed in the input! If the input reference starts with a number like "[1]" or "1.", the replace_text MUST be "[1]". If the reference is not numbered, infer the in-text citation format based on the authors and year (e.g., "(Doe, 2024)"). Do not hallucinate; try to match the exact citation marker that would be used in the text.
 
 Example Output:
 [
@@ -43,38 +37,46 @@ Example Output:
     "author": "Alan Turing",
     "year": "1950",
     "type": "JournalArticle",
-    "replace_text": "(Turing, 1950)"
-  },
-  {
-    "tag": "Smith2021",
-    "title": "Another Paper",
-    "author": "John Smith",
-    "year": "2021",
-    "type": "Book",
-    "replace_text": "(Smith, 2021)"
+    "replace_text": "[1]"
   }
 ]
 '''
         try:
-            response = ollama.chat(
-                model=model_name,
-                messages=[
-                    {'role': 'system', 'content': system_prompt},
-                    {'role': 'user', 'content': unstructured_text}
-                ],
-                format='json' # This physically restricts the model to only output valid JSON
-            )
+            client = genai.Client(api_key=api_key)
             
-            # The output should be a JSON string
-            content = response['message']['content']
+            max_retries = 3
+            base_delay = 2
+            
+            for attempt in range(max_retries):
+                try:
+                    response = client.models.generate_content(
+                        model=model_name,
+                        contents=unstructured_text,
+                        config=types.GenerateContentConfig(
+                            system_instruction=system_prompt,
+                            response_mime_type="application/json",
+                            temperature=0.0,
+                        ),
+                    )
+                    break
+                except Exception as e:
+                    if "503" in str(e) and attempt < max_retries - 1:
+                        import time
+                        logging.warning(f"Gemini API 503 Error. Retrying in {base_delay}s... (Attempt {attempt+1}/{max_retries})")
+                        time.sleep(base_delay)
+                        base_delay *= 2
+                    else:
+                        raise e
+            
+            content = response.text
             
             # Parse it to ensure it's valid before returning
             parsed_json = json.loads(content)
             return parsed_json
             
         except json.JSONDecodeError:
-            logging.error("Ollama failed to return valid JSON.")
-            raise ValueError("The model did not return valid JSON. Try a larger model like llama3 or try again.")
+            logging.error("Gemini failed to return valid JSON.")
+            raise ValueError("The model did not return valid JSON. Try again.")
         except Exception as e:
-            logging.error(f"Ollama parsing failed: {e}")
+            logging.error(f"Gemini parsing failed: {e}")
             raise

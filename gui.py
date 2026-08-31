@@ -36,22 +36,24 @@ class CitationApp(ctk.CTk):
     def setup_ai_extractor_tab(self):
         tab = self.tabview.tab("AI Extractor")
         
+        # API Key Input
+        api_frame = ctk.CTkFrame(tab, fg_color="transparent")
+        api_frame.pack(fill="x", pady=10)
+        
+        ctk.CTkLabel(api_frame, text="Gemini API Key:").pack(side="left", padx=5)
+        self.api_key_entry = ctk.CTkEntry(api_frame, show="*", width=300, placeholder_text="Paste your GEMINI_API_KEY here")
+        self.api_key_entry.pack(side="left", padx=5, fill="x", expand=True)
+        
         # Model Selection
         model_frame = ctk.CTkFrame(tab, fg_color="transparent")
         model_frame.pack(fill="x", pady=10)
         
-        ctk.CTkLabel(model_frame, text="Local Model:").pack(side="left", padx=5)
+        ctk.CTkLabel(model_frame, text="Model:").pack(side="left", padx=5)
         
-        models = self.ai_parser.get_available_models()
-        if not models:
-            models = ["No models found! Install via 'ollama run <model>'"]
-            
+        models = ["gemini-3.6-flash", "gemini-3.6-pro"]
         self.model_var = ctk.StringVar(value=models[0])
         self.model_dropdown = ctk.CTkOptionMenu(model_frame, values=models, variable=self.model_var)
         self.model_dropdown.pack(side="left", padx=5, fill="x", expand=True)
-        
-        refresh_btn = ctk.CTkButton(model_frame, text="Refresh", width=80, command=self.refresh_models)
-        refresh_btn.pack(side="right", padx=5)
         
         # Text Input
         ctk.CTkLabel(tab, text="Paste Unstructured References Here:").pack(anchor="w", pady=(10, 0))
@@ -59,27 +61,19 @@ class CitationApp(ctk.CTk):
         self.textbox.pack(fill="both", expand=True, pady=5)
         
         # Parse Button
-        self.parse_btn = ctk.CTkButton(tab, text="Parse with Ollama", command=self.run_ai_parser)
+        self.parse_btn = ctk.CTkButton(tab, text="Parse with Gemini", command=self.run_ai_parser)
         self.parse_btn.pack(pady=10)
-        
-    def refresh_models(self):
-        models = self.ai_parser.get_available_models()
-        if models:
-            self.model_dropdown.configure(values=models)
-            self.model_var.set(models[0])
-        else:
-            self.model_dropdown.configure(values=["No models found!"])
-            self.model_var.set("No models found!")
 
     def run_ai_parser(self):
         text = self.textbox.get("1.0", "end-1c")
         model = self.model_var.get()
+        api_key = self.api_key_entry.get().strip()
         
         if not text.strip():
             messagebox.showwarning("Warning", "Please paste some text to parse.")
             return
-        if "No models found" in model:
-            messagebox.showerror("Error", "You must install an Ollama model first (e.g., 'ollama pull llama3').")
+        if not api_key:
+            messagebox.showerror("Error", "Please enter your Gemini API Key.")
             return
             
         self.parse_btn.configure(state="disabled", text="Parsing (This may take a minute)...")
@@ -87,24 +81,31 @@ class CitationApp(ctk.CTk):
         # Run in thread so GUI doesn't freeze
         def parse_thread():
             try:
-                parsed_data = self.ai_parser.parse_references(text, model)
-                
-                # Save to file
-                filepath = filedialog.asksaveasfilename(
-                    defaultextension=".json",
-                    filetypes=[("JSON Files", "*.json")],
-                    title="Save Parsed Citations"
-                )
-                if filepath:
-                    with open(filepath, 'w', encoding='utf-8') as f:
-                        json.dump(parsed_data, f, indent=4)
-                    messagebox.showinfo("Success", f"Saved parsed citations to {filepath}")
+                parsed_data = self.ai_parser.parse_references(text, model, api_key)
+                self.after(0, self.on_parse_success, parsed_data)
             except Exception as e:
-                messagebox.showerror("Error", f"Failed to parse: {str(e)}")
-            finally:
-                self.parse_btn.configure(state="normal", text="Parse with Ollama")
+                self.after(0, self.on_parse_error, str(e))
                 
         threading.Thread(target=parse_thread, daemon=True).start()
+
+    def on_parse_success(self, parsed_data):
+        self.parse_btn.configure(state="normal", text="Parse with Gemini")
+        filepath = filedialog.asksaveasfilename(
+            defaultextension=".json",
+            filetypes=[("JSON Files", "*.json")],
+            title="Save Parsed Citations"
+        )
+        if filepath:
+            try:
+                with open(filepath, 'w', encoding='utf-8') as f:
+                    json.dump(parsed_data, f, indent=4)
+                messagebox.showinfo("Success", f"Saved parsed citations to {filepath}")
+            except Exception as e:
+                messagebox.showerror("Error", f"Failed to save: {str(e)}")
+
+    def on_parse_error(self, error_msg):
+        self.parse_btn.configure(state="normal", text="Parse with Gemini")
+        messagebox.showerror("Error", f"Failed to parse: {error_msg}")
 
     def setup_bulk_process_tab(self):
         tab = self.tabview.tab("Bulk Process")
@@ -193,11 +194,11 @@ class CitationApp(ctk.CTk):
                     if replace_text:
                         replaced += word_manager.replace_text_with_citation(replace_text, tag)
                 
-                messagebox.showinfo("Success", f"Added {added} sources and replaced {replaced} in-text citations in Word!")
+                self.after(0, lambda: messagebox.showinfo("Success", f"Added {added} sources and replaced {replaced} in-text citations in Word!"))
             except Exception as e:
-                messagebox.showerror("Error", f"Processing failed: {str(e)}")
+                self.after(0, lambda e=e: messagebox.showerror("Error", f"Processing failed: {str(e)}"))
             finally:
-                self.process_btn.configure(state="normal", text="Inject into Word")
+                self.after(0, lambda: self.process_btn.configure(state="normal", text="Inject into Word"))
                 pythoncom.CoUninitialize()
                 
         threading.Thread(target=process_thread, daemon=True).start()
