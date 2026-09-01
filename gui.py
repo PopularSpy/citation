@@ -205,10 +205,13 @@ class CitationApp(ctk.CTk):
                         if replace_text:
                             replaced += word_manager.replace_text_with_citation(replace_text, safe_tag)
                 
+                # Automatically update all citation fields in the document to reflect new data
+                word_manager.active_doc.Fields.Update()
+                
                 if auto_replace:
-                    self.after(0, lambda: messagebox.showinfo("Success", f"Added {added} sources and auto-replaced {replaced} in-text citations!"))
+                    self.after(0, lambda: messagebox.showinfo("Success", f"Added {added} sources and auto-replaced {replaced} in-text citations! Document fields updated."))
                 else:
-                    self.after(0, lambda: messagebox.showinfo("Success", f"Added {added} sources to the Word Bibliography Manager. You can now insert them manually!"))
+                    self.after(0, lambda: messagebox.showinfo("Success", f"Added/Updated {added} sources in the Word Bibliography Manager. Document fields updated!"))
             except Exception as e:
                 self.after(0, lambda e=e: messagebox.showerror("Error", f"Processing failed: {str(e)}"))
             finally:
@@ -262,6 +265,7 @@ class CitationApp(ctk.CTk):
                     url=entries['url'].get()
                 )
                 word_manager.insert_citation(safe_tag)
+                word_manager.active_doc.Fields.Update()
                 messagebox.showinfo("Success", f"Inserted citation for {safe_tag} at cursor position!")
                 
                 # Clear fields

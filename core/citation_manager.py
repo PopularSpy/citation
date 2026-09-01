@@ -40,30 +40,48 @@ class WordCitationManager:
         if not safe_tag:
             safe_tag = "UnknownTag"
 
-        # Basic parsing of author string
-        author_parts = str(author_str).strip().split(" ")
-        first_name = " ".join(author_parts[:-1]) if len(author_parts) > 1 else ""
-        last_name = author_parts[-1] if len(author_parts) > 0 else "Unknown"
+        # Check if tag already exists, and if so, delete it to allow updating
+        try:
+            for i in range(1, self.active_doc.Bibliography.Sources.Count + 1):
+                if self.active_doc.Bibliography.Sources(i).Tag == safe_tag:
+                    # Delete the existing source from the document list
+                    self.active_doc.Bibliography.Sources(i).Delete()
+                    logging.info(f"Deleted existing source '{safe_tag}' to update it.")
+                    break
+        except Exception as e:
+            logging.warning(f"Error checking/deleting existing source: {e}")
 
         # Safe escaping
         def safe_esc(val):
             if val is None: return ""
             return escape(str(val).strip(), {'"': "&quot;", "'": "&apos;"})
 
-        # Build XML dynamically to avoid empty nodes which fail schema validation
-        author_xml = f"""<b:Author>
-                <b:Author>
-                    <b:NameList>
-                        <b:Person>
-                            <b:Last>{safe_esc(last_name)}</b:Last>"""
-        if first_name:
-            author_xml += f"""
-                            <b:First>{safe_esc(first_name)}</b:First>"""
-        author_xml += """
-                        </b:Person>
-                    </b:NameList>
-                </b:Author>
-            </b:Author>"""
+        # Basic parsing of author string
+        corporate_authors = ["Bank of England", "Office for National Statistics"]
+        
+        author_xml = "<b:Author><b:Author>"
+        
+        if str(author_str).strip() in corporate_authors:
+            author_xml += f"<b:Corporate>{safe_esc(str(author_str).strip())}</b:Corporate>"
+        else:
+            author_xml += "<b:NameList>"
+            import re
+            authors = re.split(r'\s+and\s+|,\s*', str(author_str).strip())
+            for a in authors:
+                a = a.strip()
+                if not a: continue
+                parts = a.split(" ")
+                last_name = parts[-1] if len(parts) > 0 else "Unknown"
+                first_name = " ".join(parts[:-1]) if len(parts) > 1 else ""
+                
+                author_xml += "<b:Person>"
+                author_xml += f"<b:Last>{safe_esc(last_name)}</b:Last>"
+                if first_name:
+                    author_xml += f"<b:First>{safe_esc(first_name)}</b:First>"
+                author_xml += "</b:Person>"
+            author_xml += "</b:NameList>"
+            
+        author_xml += "</b:Author></b:Author>"
 
         year_xml = f"<b:Year>{safe_esc(year)}</b:Year>" if str(year).strip() else ""
         title_xml = f"<b:Title>{safe_esc(title)}</b:Title>" if title else "<b:Title>Unknown</b:Title>"
