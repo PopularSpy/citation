@@ -203,7 +203,11 @@ class CitationApp(ctk.CTk):
                     if auto_replace:
                         replace_text = cit.get('replace_text')
                         if replace_text:
-                            replaced += word_manager.replace_text_with_citation(replace_text, safe_tag)
+                            if isinstance(replace_text, list):
+                                for rt in replace_text:
+                                    replaced += word_manager.replace_text_with_citation(rt, safe_tag)
+                            else:
+                                replaced += word_manager.replace_text_with_citation(replace_text, safe_tag)
                 
                 # Automatically update all citation fields in the document to reflect new data
                 word_manager.active_doc.Fields.Update()
