@@ -19,6 +19,10 @@
   - **Steps**: Scanned the document for APA-style citations, populated the JSON `replace_text` values as arrays of variations, and updated `gui.py` to support array iteration for `replace_text`.
 - **Problem 5**: The GUI app reported 0 replacements because the exact strings in `final dissertation.docx` were formatted slightly differently (e.g., commas before the year).
   - **Steps**: Wrote a script to extract exact strings from `final dissertation.docx` based on author names and years. Added the exact strings to `replace_text` in the JSON file.
+- **Problem 6**: Citations specifically for Chapter 2 (inal dissertation_2.docx) were not applied properly via GUI.
+  - **Steps**: Created extract_ch2_exact.py to extract exact string matches and generated chapter2_references.json.
+- **Problem 7**: Found residual broken citations using initials like (H., 1958) in the Word document.
+  - **Steps**: Mapped these to the correct references and added them to chapter2_references.json.
 
 ### Solution we tried and got
 - **Solution 1**: Successfully cloned the repo into the `citation` folder.
@@ -30,3 +34,5 @@
 ## What we will do
 - Await the user to test the GUI application with the newly updated `structured_references.json` file.
 - Assist with any further issues or feature requests.
+- **Solution 6**: A new dedicated JSON file chapter2_references.json has been successfully created specifically for inal dissertation_2.docx.
+- **Solution 7**: Broken initials citations are now configured to be replaced correctly by the GUI.

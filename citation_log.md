@@ -1,5 +1,5 @@
 # Citation Project Log
-Log length: 7
+Log length: 9
 
 ## Log Entry 1
 - Cloned repository `https://github.com/PopularSpy/citation` into `c:\Users\abdlr\Downloads\citation`.
@@ -30,3 +30,11 @@ Log length: 7
 ## Log Entry 7
 - Improved the document text parsing script to guarantee it captures the entire surrounding string for a citation instead of breaking on unexpected characters or punctuation marks.
 - Refreshed `structured_references.json` so that all the replacement strings include their bounding `()` parentheses exactly as they appear in the original `final dissertation.docx` document. Ensure all 22 references now have populated string keys for replacement.
+
+## Log Entry 8
+- Created extract_ch2_exact.py to parse inal dissertation_2.docx.
+- Generated a dedicated file chapter2_references.json that includes exact citation text matches found specifically in Chapter 2 of the new Word Document.
+
+## Log Entry 9
+- Found improperly formatted initial-based citations in final dissertation_2.docx (e.g., (H., 1958), (A., 2024)).
+- Contextualized these citations to their respective authors and appended them as replace_text values into chapter2_references.json.

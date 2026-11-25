@@ -164,12 +164,50 @@ class WordCitationManager:
             find_obj.MatchAllWordForms = False
 
             count = 0
+            last_start = -1
             while find_obj.Execute():
                 # Selection is now highlighting the found text.
-                # Overwrite it with the native field.
-                field_text = f'CITATION {tag}'
-                self.active_doc.Fields.Add(self.word_app.Selection.Range, -1, field_text, False)
-                count += 1
+                current_start = self.word_app.Selection.Range.Start
+                
+                # Prevent infinite loop if we are stuck on the same match
+                if current_start == last_start:
+                    logging.warning(f"Infinite loop detected at position {current_start} for '{replace_text}'. Skipping to next.")
+                    self.word_app.Selection.MoveRight(Unit=1, Count=1)
+                    continue
+                    
+                last_start = current_start
+
+                try:
+                    # Attempt to safely remove any ContentControls (like native Word citations)
+                    if self.word_app.Selection.ContentControls.Count > 0:
+                        for i in range(self.word_app.Selection.ContentControls.Count, 0, -1):
+                            try:
+                                cc = self.word_app.Selection.ContentControls(i)
+                                cc.LockContentControl = False
+                                cc.LockContents = False
+                                cc.Delete(True) # True means delete the control and its contents
+                            except Exception:
+                                pass
+
+                    # Attempt to safely unlink any Fields (like Mendeley/Zotero citations) to convert them to plain text
+                    if self.word_app.Selection.Fields.Count > 0:
+                        try:
+                            self.word_app.Selection.Fields.Unlink()
+                        except Exception:
+                            pass
+
+                    # Delete the found text
+                    sel_range = self.word_app.Selection.Range
+                    sel_range.Delete()
+
+                    # Insert the native field
+                    field_text = f'CITATION {tag}'
+                    self.active_doc.Fields.Add(self.word_app.Selection.Range, -1, field_text, False)
+                    count += 1
+                except Exception as e:
+                    logging.warning(f"Failed to replace instance of '{replace_text}' at pos {current_start}. Error: {e}")
+                    # Move past it so we don't get stuck in an infinite loop
+                    self.word_app.Selection.MoveRight(Unit=1, Count=1)
                 
             logging.info(f"Replaced {count} instances of '{replace_text}' with citation tag '{tag}'.")
             return count
